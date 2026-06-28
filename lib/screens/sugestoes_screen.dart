@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:bolsa_app/theme/grid_colors.dart';
-import 'package:bolsa_app/models/mock_data.dart';
+import 'package:bolsa_app/services/sugestoes_service.dart';
+import 'package:bolsa_app/models/sugestao_compra_model.dart';
 
 class SugestoesScreen extends StatefulWidget {
   const SugestoesScreen({Key? key}) : super(key: key);
@@ -10,6 +11,27 @@ class SugestoesScreen extends StatefulWidget {
 }
 
 class _SugestoesScreenState extends State<SugestoesScreen> {
+  late final SugestoesService _sugestoesService;
+  late Future<List<SugestaoCompraModel>> _sugestoesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _sugestoesService = SugestoesService();
+    _carregarSugestoes();
+  }
+
+  void _carregarSugestoes() {
+    _sugestoesFuture = _sugestoesService.obterSugestoes();
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _carregarSugestoes();
+    });
+    await _sugestoesFuture;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < 600;
@@ -19,32 +41,112 @@ class _SugestoesScreenState extends State<SugestoesScreen> {
         title: const Text('Sugestões de Investimento'),
         elevation: 0,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: List.generate(
-            mockSugestoes.length,
-            (index) => Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: _buildSugestaoCard(
-                mockSugestoes[index],
-                isMobile,
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        child: FutureBuilder<List<SugestaoCompraModel>>(
+          future: _sugestoesFuture,
+          builder: (context, snapshot) {
+            // Carregando
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: CircularProgressIndicator(),
+              );
+            }
+
+            // Erro
+            if (snapshot.hasError) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 64,
+                      color: GridColors.decline,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Erro ao carregar sugestões',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      snapshot.error.toString(),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: GridColors.textSecondary,
+                          ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton.icon(
+                      onPressed: _refresh,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Tentar Novamente'),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            // Sem dados
+            final sugestoes = snapshot.data ?? [];
+            if (sugestoes.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.trending_up,
+                      size: 64,
+                      color: GridColors.textSecondary,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Nenhuma sugestão disponível',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton.icon(
+                      onPressed: _refresh,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Atualizar'),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            // Sucesso — lista de sugestões
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                children: List.generate(
+                  sugestoes.length,
+                  (index) => Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: _buildSugestaoCard(
+                      sugestoes[index],
+                      isMobile,
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildSugestaoCard(MockSugestao sugestao, bool isMobile) {
+  Widget _buildSugestaoCard(SugestaoCompraModel sugestao, bool isMobile) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header
+            // Header: Ticker + Nome + Badge de confiança
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -53,27 +155,37 @@ class _SugestoesScreenState extends State<SugestoesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        sugestao.descricao,
+                        sugestao.simbolo,
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        sugestao.empresa,
+                        sugestao.nome,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: GridColors.textSecondary,
                             ),
                       ),
+                      if (sugestao.setor != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Setor: ${sugestao.setor}',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: GridColors.textSecondary,
+                                fontStyle: FontStyle.italic,
+                              ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
-                _buildScoreBadge(sugestao.score),
+                _buildScoreBadge(sugestao.confianca),
               ],
             ),
             const SizedBox(height: 12),
 
-            // Justificativa
+            // Motivo/Justificativa
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -81,22 +193,22 @@ class _SugestoesScreenState extends State<SugestoesScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                sugestao.justificativa,
+                sugestao.motivo,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
             const SizedBox(height: 12),
 
-            // Preço Target
+            // Preço
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Preço Target',
+                  'Preço Atual',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 Text(
-                  'R\$ ${sugestao.precoTarget.toStringAsFixed(2)}',
+                  'R\$ ${sugestao.preco.toStringAsFixed(2)}',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: GridColors.growth,
@@ -106,7 +218,7 @@ class _SugestoesScreenState extends State<SugestoesScreen> {
             ),
             const SizedBox(height: 16),
 
-            // CTA
+            // CTA: Comprar
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
@@ -114,11 +226,11 @@ class _SugestoesScreenState extends State<SugestoesScreen> {
                   Navigator.pushNamed(
                     context,
                     '/form-compra',
-                    arguments: sugestao.ticker,
+                    arguments: sugestao.simbolo,
                   );
                 },
                 icon: const Icon(Icons.shopping_cart),
-                label: Text('Comprar ${sugestao.ticker}'),
+                label: Text('Comprar ${sugestao.simbolo}'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: GridColors.growth,
                 ),
