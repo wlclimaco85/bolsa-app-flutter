@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:bolsa_app/theme/grid_colors.dart';
+import 'package:bolsa_app/services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({Key? key}) : super(key: key);
+  final AuthService? authService;
+
+  const LoginScreen({Key? key, this.authService}) : super(key: key);
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -11,6 +14,14 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _senhaController = TextEditingController();
+  late AuthService _authService;
+  bool _isCarregando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _authService = widget.authService ?? AuthService();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 48),
               TextField(
                 controller: _emailController,
+                enabled: !_isCarregando,
                 decoration: const InputDecoration(
                   hintText: 'Email',
                   prefixIcon: Icon(Icons.email),
@@ -47,6 +59,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 16),
               TextField(
                 controller: _senhaController,
+                enabled: !_isCarregando,
                 obscureText: true,
                 decoration: const InputDecoration(
                   hintText: 'Senha',
@@ -57,8 +70,18 @@ class _LoginScreenState extends State<LoginScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: _login,
-                  child: const Text('Entrar'),
+                  onPressed: _isCarregando ? null : _login,
+                  child: _isCarregando
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(GridColors.white),
+                          ),
+                        )
+                      : const Text('Entrar'),
                 ),
               ),
             ],
@@ -68,10 +91,53 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  void _login() {
-    if (_emailController.text.isNotEmpty && _senhaController.text.isNotEmpty) {
-      Navigator.of(context).pushReplacementNamed('/dashboard');
+  void _login() async {
+    final email = _emailController.text.trim();
+    final senha = _senhaController.text;
+
+    // Validação simples
+    if (email.isEmpty || senha.isEmpty) {
+      _mostraSnackBar('Email e senha são obrigatórios');
+      return;
     }
+
+    setState(() {
+      _isCarregando = true;
+    });
+
+    try {
+      // Chama AuthService para fazer login
+      final token = await _authService.login(email, senha);
+
+      if (mounted) {
+        // Login bem-sucedido — navega para dashboard
+        Navigator.of(context).pushReplacementNamed('/dashboard');
+      }
+    } on AuthException catch (e) {
+      if (mounted) {
+        _mostraSnackBar(e.mensagem);
+      }
+    } catch (e) {
+      if (mounted) {
+        _mostraSnackBar('Erro: ${e.toString()}');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCarregando = false;
+        });
+      }
+    }
+  }
+
+  void _mostraSnackBar(String mensagem) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(mensagem),
+        backgroundColor: GridColors.errorRed,
+        duration: const Duration(seconds: 3),
+      ),
+    );
   }
 
   @override

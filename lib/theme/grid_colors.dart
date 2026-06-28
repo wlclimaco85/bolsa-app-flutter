@@ -49,7 +49,7 @@ class GridColors {
         foregroundColor: white,
         elevation: 0,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: backgroundCard,
         elevation: 2,
         shape: RoundedRectangleBorder(
