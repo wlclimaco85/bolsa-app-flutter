@@ -209,7 +209,7 @@ class _DetalheAtivoScreenState extends State<DetalheAtivoScreen>
             dotData: const FlDotData(show: false),
             belowBarData: BarAreaData(
               show: true,
-              color: GridColors.sage.withOpacity(0.2),
+              color: GridColors.sage.withValues(alpha: 0.2),
             ),
           ),
         ],

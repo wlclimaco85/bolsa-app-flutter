@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bolsa_app/theme/grid_colors.dart';
 import 'package:bolsa_app/screens/grid_carteira_screen.dart';
-import 'package:bolsa_app/models/mock_data.dart';
 
 void main() {
   group('GridCarteiraScreen - TDD RED→GREEN', () {

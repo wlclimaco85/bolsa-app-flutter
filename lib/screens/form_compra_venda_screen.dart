@@ -60,29 +60,21 @@ class _FormCompraVendaScreenState extends State<FormCompraVendaScreen> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: RadioListTile<String>(
-                          title: const Text('Compra'),
-                          value: 'COMPRA',
-                          groupValue: _tipoSelecionado,
-                          onChanged: (value) {
-                            setState(() => _tipoSelecionado = value ?? 'COMPRA');
-                          },
-                        ),
+                  SegmentedButton<String>(
+                    segments: const <ButtonSegment<String>>[
+                      ButtonSegment<String>(
+                        value: 'COMPRA',
+                        label: Text('Compra'),
                       ),
-                      Expanded(
-                        child: RadioListTile<String>(
-                          title: const Text('Venda'),
-                          value: 'VENDA',
-                          groupValue: _tipoSelecionado,
-                          onChanged: (value) {
-                            setState(() => _tipoSelecionado = value ?? 'VENDA');
-                          },
-                        ),
+                      ButtonSegment<String>(
+                        value: 'VENDA',
+                        label: Text('Venda'),
                       ),
                     ],
+                    selected: <String>{_tipoSelecionado},
+                    onSelectionChanged: (Set<String> newSelection) {
+                      setState(() => _tipoSelecionado = newSelection.first);
+                    },
                   ),
                   const SizedBox(height: 24),
                 ],

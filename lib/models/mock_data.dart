@@ -118,7 +118,7 @@ double calcularValorTotal() {
 double calcularRentabilidade() {
   final valorfinal = calcularValorTotal();
   final valorInicial = mockCarteira.fold(
-    0,
+    0.0,
     (sum, h) => sum + (h.precoMedio * h.quantidade),
   );
   return ((valorfinal - valorInicial) / valorInicial) * 100;

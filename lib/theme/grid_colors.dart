@@ -41,7 +41,6 @@ class GridColors {
         secondary: growth,
         tertiary: sand,
         error: errorRed,
-        background: backgroundLight,
         surface: sand,
       ),
       appBarTheme: const AppBarTheme(

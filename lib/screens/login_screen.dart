@@ -107,7 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       // Chama AuthService para fazer login
-      final token = await _authService.login(email, senha);
+      await _authService.login(email, senha);
 
       if (mounted) {
         // Login bem-sucedido — navega para dashboard

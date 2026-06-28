@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:bolsa_app/theme/grid_colors.dart';
 import 'package:bolsa_app/models/mock_data.dart';
-import 'package:intl/intl.dart';
 
 class GridCarteiraScreen extends StatefulWidget {
   const GridCarteiraScreen({Key? key}) : super(key: key);
